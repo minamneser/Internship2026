@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Internship2026.Models;
+using Internship2026.DTOs.Item;
 
 namespace Internship2026.Controllers
 {
@@ -22,32 +23,35 @@ namespace Internship2026.Controllers
 
         // GET: api/Items
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<object>>> GetItems()
+        public async Task<ActionResult<IEnumerable<ItemDto>>> GetItems()
         {
-            return await _context.Items.Select(i => new
+            return await _context.Items
+                .Select(i => new ItemDto
             {
-                i.Id,
-                i.Name,
-                i.Price,
-                i.StockQuantity,
-                i.CreatedAt,
-                i.Description,
-                CategoryName = i.Category 
+                Id = i.Id,
+                Name = i.Name,
+                Price = i.Price,
+                StockQuantity = i.StockQuantity,
+                CreatedAt = i.CreatedAt,
+                Description =  i.Description,
+                CategoryName = i.Category.Name
             }).ToListAsync();
         }
 
         // GET: api/Items/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<object>> GetItem(int id)
+        public async Task<ActionResult<ItemDto>> GetItem(int id)
         {
-            var item = await _context.Items.Where(i => i.Id == id).Select(i => new
+            var item = await _context.Items
+                .Where(i => i.Id == id)
+                .Select(i => new ItemDto
             {
-                i.Id,
-                i.Name,
-                i.Price,
-                i.StockQuantity,
-                i.CreatedAt,
-                i.Description,
+                Id = i.Id,
+                Name = i.Name,
+                Price = i.Price,
+                StockQuantity = i.StockQuantity,
+                CreatedAt = i.CreatedAt,
+                Description =  i.Description,
                 CategoryName = i.Category.Name
             }).FirstOrDefaultAsync();
             
@@ -60,17 +64,55 @@ namespace Internship2026.Controllers
             return item;
         }
 
+        // GET: api/Items/category/5
+        [HttpGet("ItemsWithCategory/{categoryId}")]
+        public async Task<ActionResult<IEnumerable<ItemDto>>> GetItemsByCategory(int categoryId)
+        {
+            var items = await _context.Items
+                .Where(i => i.CategoryId == categoryId)
+                .Select(i => new ItemDto
+            {
+                Id = i.Id,
+                Name = i.Name,
+                Price = i.Price,
+                StockQuantity = i.StockQuantity,
+                CreatedAt = i.CreatedAt,
+                Description = i.Description,
+                CategoryName = i.Category.Name
+            }).ToListAsync();
+
+            if (items == null || items.Count == 0)
+            {
+                return NotFound();
+            }
+
+            return items;
+        }
+
+
         // PUT: api/Items/5
         // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutItem(int id, Item item)
+        public async Task<IActionResult> PutItem(int id, ItemDto item)
         {
             if (id != item.Id)
             {
                 return BadRequest();
             }
 
-            _context.Entry(item).State = EntityState.Modified;
+            var itemToUpdate = await _context.Items.Include(i => i.Category).FirstOrDefaultAsync(i => i.Id == id);
+            
+
+            if (itemToUpdate == null)
+            {
+                return NotFound();
+            }
+            itemToUpdate.Name = item.Name;
+            itemToUpdate.Price = item.Price;
+            itemToUpdate.StockQuantity = item.StockQuantity;
+            itemToUpdate.Description = item.Description;
+            itemToUpdate.Category.Name = item.CategoryName;
+            
 
             try
             {
@@ -92,14 +134,33 @@ namespace Internship2026.Controllers
         }
 
         // POST: api/Items
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<Item>> PostItem(Item item)
+        public async Task<ActionResult<CreateItemDto>> PostItem(CreateItemDto dto)
         {
+            var item = new Item
+            {
+                Name = dto.Name,
+                Price = dto.Price,
+                StockQuantity = dto.StockQuantity,
+                CreatedAt = DateTime.UtcNow,
+                Description = dto.Description,
+                CategoryId = dto.CategoryId
+            };
             _context.Items.Add(item);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction("GetItem", new { id = item.Id }, item);
+            var result = new ItemDto
+            {
+                Id = item.Id,
+                Name = item.Name,
+                Price = item.Price,
+                StockQuantity = item.StockQuantity,
+                CreatedAt = item.CreatedAt,
+                Description = item.Description,
+                CategoryName = (await _context.Categories.FindAsync(item.CategoryId)).Name
+            };
+
+            return CreatedAtAction("GetItem", new { id = item.Id }, result);
         }
 
         // DELETE: api/Items/5

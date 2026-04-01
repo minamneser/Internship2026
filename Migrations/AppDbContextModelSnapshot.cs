@@ -67,23 +67,6 @@ namespace Internship2026.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Categories");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "Mobile Phones"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "Laptops"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "Tablet"
-                        });
                 });
 
             modelBuilder.Entity("Internship2026.Models.Customer", b =>
@@ -189,11 +172,17 @@ namespace Internship2026.Migrations
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
                     b.HasKey("OrderId", "ItemId");
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("OrderItem");
+                    b.ToTable("OrderItems");
                 });
 
             modelBuilder.Entity("Internship2026.Models.Address", b =>
